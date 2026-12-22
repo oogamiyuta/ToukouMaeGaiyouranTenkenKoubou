@@ -26,6 +26,12 @@ Public Class MainForm
                                           OnCheck(s, e)
                                       End Sub
         Controls.Add(demoButton)
+        Dim titleButton = UiHelpers.MakeButton("タイトル見切れ点検", 384, 476, 192)
+        AddHandler titleButton.Click, Sub(s, e)
+                                          Dim titleForm As New TitleCheckForm()
+                                          titleForm.Show(Me)
+                                      End Sub
+        Controls.Add(titleButton)
         Controls.Add(_grid)
         _result.ReadOnly = True
         Controls.Add(_result)
