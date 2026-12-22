@@ -76,6 +76,51 @@ Public Module SelfTestRunner
         Dim multi = TitleEngine.CheckTitles("候補1" & vbLf & vbLf & "候補2 ABC")
         Check("複数行は空行を除き2候補", multi.Count = 2 AndAlso multi(1).Width = 9)
         Check("空タイトルはエラー", TitleEngine.CheckTitle("").ErrorCount = 1)
+        ' 概要欄表示プレビュー(task321)
+        Check("プレビュー幅 スマホ=36 PC=100",
+            DescriptionPreviewEngine.LineWidthFor(DescriptionPreviewMode.Smartphone) = 36 AndAlso
+            DescriptionPreviewEngine.LineWidthFor(DescriptionPreviewMode.Desktop) = 100)
+        Check("プレビュー冒頭行数 スマホ=3 PC=4",
+            DescriptionPreviewEngine.VisibleLineLimitFor(DescriptionPreviewMode.Smartphone) = 3 AndAlso
+            DescriptionPreviewEngine.VisibleLineLimitFor(DescriptionPreviewMode.Desktop) = 4)
+        Dim wrapSample = New String("あ"c, 20)
+        Check("折り返し スマホ幅(36)では2行",
+            DescriptionPreviewEngine.WrapLines(wrapSample, DescriptionPreviewEngine.SmartphoneLineWidth).Count = 2)
+        Check("折り返し PC幅(100)では1行",
+            DescriptionPreviewEngine.WrapLines(wrapSample, DescriptionPreviewEngine.DesktopLineWidth).Count = 1)
+        Check("折り返し 明示改行を保持",
+            DescriptionPreviewEngine.WrapLines("ab" & vbLf & "cd", 100).Count = 2)
+        Check("折り返し 空行を保持",
+            DescriptionPreviewEngine.WrapLines("a" & vbLf & vbLf & "b", 100).Count = 3)
+        Check("折り返し 空テキストは0行",
+            DescriptionPreviewEngine.WrapLines("", 36).Count = 0)
+        Check("折り返し サロゲートペアを割らない",
+            DescriptionPreviewEngine.WrapLines(String.Concat(Enumerable.Repeat("😀", 19)), 36).Count = 2 AndAlso
+            DescriptionPreviewEngine.WrapLines(String.Concat(Enumerable.Repeat("😀", 19)), 36)(0) =
+            String.Concat(Enumerable.Repeat("😀", 18)))
+        Dim longDesc = String.Join(vbLf, Enumerable.Range(1, 6).Select(Function(n) "行" & n.ToString()))
+        Dim spPreview = DescriptionPreviewEngine.BuildPreview(longDesc, DescriptionPreviewMode.Smartphone)
+        Check("プレビュー折り返し 結合絵文字は分割しない",
+            DescriptionPreviewEngine.WrapLines(New String("あ"c, 17) & "👩‍💻", 36).Count = 1 AndAlso
+            DescriptionPreviewEngine.WrapLines(New String("あ"c, 18) & "👩‍💻", 36).Count = 2 AndAlso
+            DescriptionPreviewEngine.WrapLines(New String("あ"c, 18) & "👩‍💻", 36)(1) = "👩‍💻")
+        Check("スマホプレビュー 冒頭3行で見切れ判定",
+            spPreview.IsTruncated AndAlso spPreview.VisibleLines.Count = 3 AndAlso
+            spPreview.HiddenLineCount = 3 AndAlso spPreview.GuideLineIndex = 3)
+        Dim pcPreview = DescriptionPreviewEngine.BuildPreview(longDesc, DescriptionPreviewMode.Desktop)
+        Check("PCプレビュー 冒頭4行で見切れ判定",
+            pcPreview.IsTruncated AndAlso pcPreview.VisibleLines.Count = 4 AndAlso
+            pcPreview.HiddenLineCount = 2 AndAlso pcPreview.GuideLineIndex = 4)
+        Dim shortPreview = DescriptionPreviewEngine.BuildPreview("短い概要", DescriptionPreviewMode.Smartphone)
+        Check("短い概要は冒頭に収まる",
+            Not shortPreview.IsTruncated AndAlso shortPreview.VisibleText = "短い概要")
+        Dim formattedPreview = DescriptionPreviewEngine.FormatPreview(spPreview)
+        Check("整形に目安線と幅ラベル",
+            formattedPreview.Contains(DescriptionPreviewEngine.GuideLineText) AndAlso
+            formattedPreview.Contains("スマホ幅"))
+        Check("幅で目安線位置が変わる",
+            spPreview.GuideLineIndex <> pcPreview.GuideLineIndex AndAlso
+            DescriptionPreviewEngine.FormatPreview(pcPreview).Contains("PC幅"))
         Check("広告項目が有効", HouseAds.Validate(HouseAds.CommonItems()).Count = 0)
         _lines.Insert(0, $"selftest: {_pass}/{_pass + _fail} passed (free)")
         File.WriteAllLines(Path.Combine(outputDir, "selftest-report.txt"), _lines)

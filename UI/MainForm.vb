@@ -32,6 +32,12 @@ Public Class MainForm
                                           titleForm.Show(Me)
                                       End Sub
         Controls.Add(titleButton)
+        Dim previewButton = UiHelpers.MakeButton("概要欄表示プレビュー", 16, 514, 220)
+        AddHandler previewButton.Click, Sub(s, e)
+                                            Dim previewForm As New DescriptionPreviewForm(_input.Text)
+                                            previewForm.Show(Me)
+                                        End Sub
+        Controls.Add(previewButton)
         Controls.Add(_grid)
         _result.ReadOnly = True
         Controls.Add(_result)
