@@ -1,4 +1,4 @@
-Imports System.IO
+﻿Imports System.IO
 
 Public Module SelfTestRunner
     Private _pass As Integer
@@ -77,6 +77,42 @@ Public Module SelfTestRunner
         Check("複数行は空行を除き2候補", multi.Count = 2 AndAlso multi(1).Width = 9)
         Check("空タイトルはエラー", TitleEngine.CheckTitle("").ErrorCount = 1)
         Check("広告項目が有効", HouseAds.Validate(HouseAds.CommonItems()).Count = 0)
+        Try
+        ' 概要欄プレビュー(Hub486)
+        Check("プレビュー幅 スマホ=36/PC=100",
+              DescriptionPreview.WidthUnitsFor(PreviewWidthKind.Smartphone) = 36 AndAlso
+              DescriptionPreview.WidthUnitsFor(PreviewWidthKind.Pc) = 100)
+        Check("プレビュー文字幅 半角ABC=3/全角あいう=6/混在Aあ=3",
+              DescriptionPreview.TextWidth("ABC") = 3 AndAlso
+              DescriptionPreview.TextWidth("あいう") = 6 AndAlso
+              DescriptionPreview.TextWidth("Aあ") = 3)
+        Check("プレビュー文字幅 絵文字=2/空=0",
+              DescriptionPreview.TextWidth("😀") = 2 AndAlso
+              DescriptionPreview.TextWidth("") = 0)
+        Dim longLine = New String("あ"c, 30)
+        Dim spWrap = DescriptionPreview.WrapLines(longLine, DescriptionPreview.SmartphoneWidthUnits)
+        Check("スマホ幅では全角30文字が2行に折り返す", spWrap.Count = 2 AndAlso spWrap(0).Length = 18)
+        Dim pcWrap = DescriptionPreview.WrapLines(longLine, DescriptionPreview.PcWidthUnits)
+        Check("PC幅では全角30文字が1行に収まる", pcWrap.Count = 1)
+        Dim nlWrap = DescriptionPreview.WrapLines("ab" & vbLf & "cd", DescriptionPreview.PcWidthUnits)
+        Check("改行は折り返しでも保持される", nlWrap.Count = 2 AndAlso nlWrap(0) = "ab" AndAlso nlWrap(1) = "cd")
+        Dim fiveLines = String.Join(vbLf, {"1行目", "2行目", "3行目", "4行目", "5行目"})
+        Dim pv = DescriptionPreview.BuildPreview(fiveLines, PreviewWidthKind.Pc)
+        Check("冒頭範囲は先頭3行で続きあり判定",
+              pv.HeadLines.Count = 3 AndAlso pv.HeadText.Contains("3行目") AndAlso
+              Not pv.HeadText.Contains("4行目") AndAlso pv.HasBeyondHead)
+        Dim shortPv = DescriptionPreview.BuildPreview("短い本文", PreviewWidthKind.Smartphone)
+        Check("短い本文は冒頭範囲内", Not shortPv.HasBeyondHead AndAlso shortPv.HeadText = "短い本文")
+        Dim disp = DescriptionPreview.BuildDisplayText(fiveLines, PreviewWidthKind.Pc)
+        Check("表示テキストに冒頭3行の目安線が入る",
+              disp.Contains("ここまでが冒頭3行の目安") AndAlso
+              disp.IndexOf("3行目") < disp.IndexOf("ここまでが冒頭3行の目安") AndAlso
+              disp.IndexOf("ここまでが冒頭3行の目安") < disp.IndexOf("4行目"))
+        Check("空テキストでもプレビュー生成できる",
+              DescriptionPreview.BuildPreview("", PreviewWidthKind.Smartphone).WrappedLines.Count = 1)
+        Catch ex As Exception
+            Check("プレビューSelfTestで例外なし: " & ex.Message, False)
+        End Try
         _lines.Insert(0, $"selftest: {_pass}/{_pass + _fail} passed (free)")
         File.WriteAllLines(Path.Combine(outputDir, "selftest-report.txt"), _lines)
         Console.WriteLine(_lines(0))
