@@ -100,6 +100,10 @@ Public Module SelfTestRunner
             String.Concat(Enumerable.Repeat("😀", 18)))
         Dim longDesc = String.Join(vbLf, Enumerable.Range(1, 6).Select(Function(n) "行" & n.ToString()))
         Dim spPreview = DescriptionPreviewEngine.BuildPreview(longDesc, DescriptionPreviewMode.Smartphone)
+        Check("プレビュー折り返し 結合絵文字は分割しない",
+            DescriptionPreviewEngine.WrapLines(New String("あ"c, 17) & "👩‍💻", 36).Count = 1 AndAlso
+            DescriptionPreviewEngine.WrapLines(New String("あ"c, 18) & "👩‍💻", 36).Count = 2 AndAlso
+            DescriptionPreviewEngine.WrapLines(New String("あ"c, 18) & "👩‍💻", 36)(1) = "👩‍💻")
         Check("スマホプレビュー 冒頭3行で見切れ判定",
             spPreview.IsTruncated AndAlso spPreview.VisibleLines.Count = 3 AndAlso
             spPreview.HiddenLineCount = 3 AndAlso spPreview.GuideLineIndex = 3)

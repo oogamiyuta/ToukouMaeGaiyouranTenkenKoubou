@@ -77,16 +77,18 @@ Public Module DescriptionPreviewEngine
             End If
             Dim sb As New StringBuilder()
             Dim w = 0
-            For Each r In rawLine.EnumerateRunes()
-                Dim rw = TitleEngine.RuneWidth(r)
-                If w > 0 AndAlso w + rw > lineWidth Then
+            Dim enumerator = Globalization.StringInfo.GetTextElementEnumerator(rawLine)
+            While enumerator.MoveNext()
+                Dim element = enumerator.GetTextElement()
+                Dim ew = element.EnumerateRunes().Select(Function(r) TitleEngine.RuneWidth(r)).DefaultIfEmpty(0).Max()
+                If w > 0 AndAlso w + ew > lineWidth Then
                     result.Add(sb.ToString())
                     sb.Clear()
                     w = 0
                 End If
-                sb.Append(r.ToString())
-                w += rw
-            Next
+                sb.Append(element)
+                w += ew
+            End While
             result.Add(sb.ToString())
         Next
         Return result
