@@ -44,12 +44,21 @@ Public Class DescriptionPreviewForm
                   DescriptionPreviewMode.Smartphone)
     End Function
 
+    ''' <summary>エンジンの文字幅(全角=2単位)にフォント実測を掛け、1行が収まるピクセル幅を返す。</summary>
+    Private Function PreviewPixelWidth(mode As DescriptionPreviewMode) As Integer
+        Dim units = DescriptionPreviewEngine.LineWidthFor(mode)
+        Dim fullWidth = TextRenderer.MeasureText("あ", _preview.Font).Width
+        Return CInt(Math.Ceiling(fullWidth * units / 2.0)) + 30
+    End Function
+
     Private Sub UpdatePreview()
         Dim mode = CurrentMode()
         Dim result = DescriptionPreviewEngine.BuildPreview(_input.Text, mode)
         _preview.Text = DescriptionPreviewEngine.FormatPreview(result).Replace(vbLf, vbCrLf)
-        ' 幅切替が目で分かるよう、スマホ幅ではプレビュー欄を狭くする
-        _preview.Width = If(mode = DescriptionPreviewMode.Smartphone, 340, 452)
+        ' 幅切替が目で分かるよう、プレビュー欄の幅をそのモードの1行が収まる幅に合わせる
+        _preview.Width = PreviewPixelWidth(mode)
+        ClientSize = New Size(Math.Max(920, _preview.Left + _preview.Width + 16), ClientSize.Height)
+        _status.Width = _preview.Width
         _status.Text = result.ModeLabel & ": 全" & result.WrappedLines.Count.ToString() & "行 / 冒頭 " &
             result.VisibleLines.Count.ToString() & "行" &
             If(result.IsTruncated, " (後ろに " & result.HiddenLineCount.ToString() & " 行)", " (全文が冒頭に収まります)")
