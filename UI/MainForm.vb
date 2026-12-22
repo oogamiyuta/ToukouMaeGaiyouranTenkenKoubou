@@ -1,4 +1,4 @@
-Imports System.Drawing
+﻿Imports System.Drawing
 Imports System.Windows.Forms
 
 Public Class MainForm
@@ -32,6 +32,18 @@ Public Class MainForm
                                           titleForm.Show(Me)
                                       End Sub
         Controls.Add(titleButton)
+        Dim previewButton = UiHelpers.MakeButton("概要欄プレビュー", 16, 512, 192)
+        AddHandler previewButton.Click, Sub(s2, e2)
+                                            Try
+                                                Dim previewForm As New DescriptionPreviewForm(_input.Text)
+                                                previewForm.Show(Me)
+                                            Catch ex As Exception
+                                                Diagnostics.SaveCrashLog(ex)
+                                                MessageBox.Show("プレビューを開けませんでした: " & ex.Message,
+                                                                "エラー", MessageBoxButtons.OK, MessageBoxIcon.Error)
+                                            End Try
+                                        End Sub
+        Controls.Add(previewButton)
         Controls.Add(_grid)
         _result.ReadOnly = True
         Controls.Add(_result)
