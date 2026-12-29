@@ -1,4 +1,4 @@
-Imports System.IO
+﻿Imports System.IO
 Imports System.Text
 Imports System.Text.RegularExpressions
 
@@ -53,31 +53,11 @@ End If
 Dim lines = SplitLines(body)
 
 ' チャプター
-Dim chapters = ParseChapters(body)
+Dim chapterCheck = ChapterCheckEngine.CheckChapters(body)
+Dim chapters = chapterCheck.Chapters
 result.ChapterCount = chapters.Count
-If chapters.Count = 0 Then
-result.Issues.Add(Issue("注意", "チャプター",
-"チャプター(00:00 タイトル形式)がありません。長尺動画では付けると見やすくなります", 0))
-Else
-If chapters(0).Seconds <> 0 Then
-result.Issues.Add(Issue("エラー", "チャプター",
-"最初のチャプターは00:00から始めてください(現在: " & chapters(0).TimeText & ")",
-chapters(0).LineNumber))
-End If
-If chapters.Count < 3 Then
-result.Issues.Add(Issue("注意", "チャプター",
-"チャプターが3つ未満です(動画サイトのチャプター表示には3つ以上必要です)", 0))
-End If
-For i = 1 To chapters.Count - 1
-If chapters(i).Seconds <= chapters(i - 1).Seconds Then
-result.Issues.Add(Issue("エラー", "チャプター",
-"チャプターの時刻が逆転・重複しています: " & chapters(i).TimeText,
-chapters(i).LineNumber))
-ElseIf chapters(i).Seconds - chapters(i - 1).Seconds < 10 Then
-result.Issues.Add(Issue("注意", "チャプター",
-"チャプター間隔が10秒未満です: " & chapters(i).TimeText,
-chapters(i).LineNumber))
-End If
+For Each chapterIssue In chapterCheck.Issues
+result.Issues.Add(chapterIssue)
 Next
 If durationSeconds > 0 Then
 For Each ch In chapters
@@ -93,7 +73,6 @@ result.Issues.Add(Issue("注意", "チャプター",
 "チャプターのタイトルが空です: " & ch.TimeText, ch.LineNumber))
 End If
 Next
-End If
 
 ' リンク
 Dim urls = UrlRegex.Matches(body).Cast(Of Match)().Select(Function(m) m.Value).ToList()
