@@ -1,4 +1,4 @@
-Imports System.Drawing
+﻿Imports System.Drawing
 Imports System.Windows.Forms
 
 Public Class MainForm
@@ -38,6 +38,12 @@ Public Class MainForm
                                             previewForm.Show(Me)
                                         End Sub
         Controls.Add(previewButton)
+        Dim chapterButton = UiHelpers.MakeButton("チャプター時刻点検", 250, 514, 220)
+        AddHandler chapterButton.Click, Sub(s, e)
+                                              Dim chapterForm As New ChapterCheckForm(_input.Text)
+                                              chapterForm.Show(Me)
+                                          End Sub
+        Controls.Add(chapterButton)
         Controls.Add(_grid)
         _result.ReadOnly = True
         Controls.Add(_result)

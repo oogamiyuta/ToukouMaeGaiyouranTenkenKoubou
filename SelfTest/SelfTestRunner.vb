@@ -1,4 +1,4 @@
-Imports System.IO
+﻿Imports System.IO
 
 Public Module SelfTestRunner
     Private _pass As Integer
@@ -121,6 +121,34 @@ Public Module SelfTestRunner
         Check("幅で目安線位置が変わる",
             spPreview.GuideLineIndex <> pcPreview.GuideLineIndex AndAlso
             DescriptionPreviewEngine.FormatPreview(pcPreview).Contains("PC幅"))
+        ' チャプター時刻点検(task352)
+        Dim sec352 As Integer = 0
+        Check("時刻解析 0:00=0秒", ChapterCheckEngine.TryParseChapterTime("0:00", sec352) AndAlso sec352 = 0)
+        Check("時刻解析 01:20=80秒", ChapterCheckEngine.TryParseChapterTime("01:20", sec352) AndAlso sec352 = 80)
+        Check("時刻解析 1:02:03=3723秒", ChapterCheckEngine.TryParseChapterTime("1:02:03", sec352) AndAlso sec352 = 3723)
+        Check("時刻形式不正 0:60を拒否", Not ChapterCheckEngine.TryParseChapterTime("0:60", sec352))
+        Check("時刻形式不正 0:5(秒1桁)を拒否", Not ChapterCheckEngine.TryParseChapterTime("0:5", sec352))
+        Check("時刻形式不正 1:2:03を拒否", Not ChapterCheckEngine.TryParseChapterTime("1:2:03", sec352))
+        Dim goodChapters = ChapterCheckEngine.CheckChapters(ChapterCheckEngine.DemoChapters())
+        Check("正常系チャプターは問題なし", goodChapters.Issues.Count = 0 AndAlso goodChapters.Chapters.Count = 4)
+        Dim notZero = ChapterCheckEngine.CheckChapters("00:05 a" & vbLf & "01:00 b" & vbLf & "02:00 c")
+        Check("0:00でない開始をエラー検出", notZero.Issues.Any(Function(i) i.Level = "エラー" AndAlso i.Message.Contains("00:00から始めて")))
+        Dim reversed = ChapterCheckEngine.CheckChapters("00:00 a" & vbLf & "02:00 b" & vbLf & "01:00 c")
+        Check("逆行(逆転)をエラー検出", reversed.Issues.Any(Function(i) i.Level = "エラー" AndAlso i.Message.Contains("逆転")))
+        Dim duplicated = ChapterCheckEngine.CheckChapters("00:00 a" & vbLf & "01:00 b" & vbLf & "01:00 c")
+        Check("重複をエラー検出", duplicated.Issues.Any(Function(i) i.Level = "エラー" AndAlso i.Message.Contains("重複")))
+        Dim tooClose = ChapterCheckEngine.CheckChapters("00:00 a" & vbLf & "00:05 b" & vbLf & "01:00 c")
+        Check("10秒未満間隔を注意検出", tooClose.Issues.Any(Function(i) i.Level = "注意" AndAlso i.Message.Contains("10秒未満")))
+        Dim exact10 = ChapterCheckEngine.CheckChapters("00:00 a" & vbLf & "00:10 b" & vbLf & "01:00 c")
+        Check("ちょうど10秒間隔は注意なし", Not exact10.Issues.Any(Function(i) i.Message.Contains("10秒未満")))
+        Dim badFormat = ChapterCheckEngine.CheckChapters("00:00 a" & vbLf & "0:60 b" & vbLf & "02:00 c")
+        Check("形式不正(0:60)をエラー検出", badFormat.Issues.Any(Function(i) i.Level = "エラー" AndAlso i.Message.Contains("形式が正しくありません")))
+        Check("形式不正行はチャプター数に数えない", badFormat.Chapters.Count = 2)
+        Dim badChaptersDemo = ChapterCheckEngine.CheckChapters(ChapterCheckEngine.DemoBadChapters())
+        Check("悪い例デモは全ルール検出", badChaptersDemo.Issues.Any(Function(i) i.Message.Contains("00:00から始めて")) AndAlso badChaptersDemo.Issues.Any(Function(i) i.Message.Contains("形式が正しくありません")) AndAlso badChaptersDemo.Issues.Any(Function(i) i.Message.Contains("重複")) AndAlso badChaptersDemo.Issues.Any(Function(i) i.Message.Contains("10秒未満")) AndAlso badChaptersDemo.Issues.Any(Function(i) i.Message.Contains("逆転")))
+        Dim integrated = Engine.CheckDescription("00:00 a" & vbLf & "0:60 b" & vbLf & "02:00 c" & vbLf & "https://example.invalid BGM")
+        Check("本体点検にも形式不正が表示される", integrated.Issues.Any(Function(i) i.Category = "チャプター" AndAlso i.Message.Contains("形式が正しくありません")))
+        Check("チャプター整形に件数", ChapterCheckEngine.FormatChapterResult(goodChapters).Contains("チャプター4件"))
         Check("広告項目が有効", HouseAds.Validate(HouseAds.CommonItems()).Count = 0)
         _lines.Insert(0, $"selftest: {_pass}/{_pass + _fail} passed (free)")
         File.WriteAllLines(Path.Combine(outputDir, "selftest-report.txt"), _lines)
